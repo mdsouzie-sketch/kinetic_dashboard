@@ -1,0 +1,530 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kinetic Benchmark — Athletic Performance Profiler</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚡</text></svg>">
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,400;0,600;0,700;0,800;1,800&family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div id="login-overlay" style="position:fixed;inset:0;z-index:99999;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;">
+  <div style="display:flex;flex-direction:column;align-items:center;gap:24px;width:340px;">
+    <div style="text-align:center;">
+      <div style="font-size:11px;letter-spacing:0.25em;color:var(--text3);font-family:'DM Mono',monospace;margin-bottom:6px;">ATHLETIC PERFORMANCE</div>
+      <div style="font-size:42px;font-weight:900;color:var(--gold);font-family:'Barlow Condensed','DM Mono',monospace;letter-spacing:0.05em;line-height:1;">KINETIC</div>
+      <div style="font-size:13px;letter-spacing:0.18em;color:var(--text2);font-family:'DM Mono',monospace;margin-top:4px;">BENCHMARK</div>
+    </div>
+    <form id="login-form" onsubmit="event.preventDefault();attemptLogin();" style="width:100%;display:flex;flex-direction:column;gap:6px;">
+      <div style="font-size:12px;font-weight:600;color:var(--text3);font-family:'DM Sans',sans-serif;">Coach</div>
+      <div class="select-wrap"><select id="login-coach"></select></div>
+      <div style="font-size:12px;font-weight:600;color:var(--text3);font-family:'DM Sans',sans-serif;margin-top:8px;">Password</div>
+      <input id="login-pw" type="password" autocomplete="current-password" style="background:var(--bg2);border:1px solid var(--border2);border-radius:var(--radius-md);padding:9px 12px;font-size:13px;font-family:'DM Sans',sans-serif;color:var(--text);outline:none;" />
+      <div id="login-error" style="display:none;font-size:11px;color:var(--red);font-family:'DM Mono',monospace;margin-top:4px;text-align:center;">Wrong password</div>
+      <button type="submit" style="margin-top:14px;padding:10px 28px;border-radius:var(--radius-md);border:1px solid rgba(240,192,64,0.4);background:rgba(240,192,64,0.1);color:var(--gold);font-family:'DM Sans',sans-serif;font-size:13px;font-weight:600;cursor:pointer;">Sign In</button>
+    </form>
+  </div>
+</div>
+<div id="loading-overlay" style="position:fixed;inset:0;z-index:9999;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;transition:opacity 0.4s ease;">
+  <div style="display:flex;flex-direction:column;align-items:center;gap:20px;width:320px;">
+    <div style="text-align:center;">
+      <div style="font-size:11px;letter-spacing:0.25em;color:var(--text3);font-family:'DM Mono',monospace;margin-bottom:6px;">ATHLETIC PERFORMANCE</div>
+      <div style="font-size:42px;font-weight:900;color:var(--gold);font-family:'Barlow Condensed','DM Mono',monospace;letter-spacing:0.05em;line-height:1;">KINETIC</div>
+      <div style="font-size:13px;letter-spacing:0.18em;color:var(--text2);font-family:'DM Mono',monospace;margin-top:4px;">BENCHMARK</div>
+    </div>
+    <div style="width:100%;">
+      <div style="width:100%;height:3px;background:var(--bg3);border-radius:2px;overflow:hidden;">
+        <div id="loading-bar" style="height:100%;width:0%;background:var(--gold);border-radius:2px;transition:width 0.35s ease;"></div>
+      </div>
+      <div id="loading-status" style="font-size:11px;color:var(--text3);font-family:'DM Mono',monospace;margin-top:10px;text-align:center;min-height:16px;">Connecting to database...</div>
+    </div>
+  </div>
+</div>
+<div class="wrap">
+
+  <div class="header">
+    <div class="header-brand">
+      <div class="header-icon">⚡</div>
+      <div>
+        <div class="header-title">Kinetic <span>Benchmark</span></div>
+        <div class="header-sub">Athletic performance profiler</div>
+      </div>
+    </div>
+    <div style="display:flex;align-items:center;gap:8px;flex-shrink:0;">
+      <span id="coach-badge" style="display:none;font-size:11px;font-family:'DM Mono',monospace;padding:6px 11px;border-radius:8px;border:1px solid rgba(45,212,191,0.35);background:rgba(45,212,191,0.07);color:var(--teal);white-space:nowrap;"></span>
+      <button id="logout-btn" onclick="logout()" style="display:none;font-size:11px;font-family:'DM Mono',monospace;padding:6px 11px;border-radius:8px;border:1px solid var(--border2);background:var(--bg2);color:var(--text3);cursor:pointer;white-space:nowrap;transition:color .15s,border-color .15s;" onmouseover="this.style.color='var(--red)';this.style.borderColor='rgba(248,113,113,0.4)'" onmouseout="this.style.color='var(--text3)';this.style.borderColor='var(--border2)'">Logout</button>
+      <button onclick="openExportPDF()" title="Customizable coach-facing PDF export with metric picker" style="font-size:11px;font-family:'DM Mono',monospace;padding:6px 13px;border-radius:8px;border:1px solid rgba(240,192,64,0.3);background:rgba(240,192,64,0.07);color:var(--gold);cursor:pointer;white-space:nowrap;transition:background 0.15s;" onmouseover="this.style.background='rgba(240,192,64,0.13)'" onmouseout="this.style.background='rgba(240,192,64,0.07)'">⬇ Coach Export</button>
+    </div>
+  </div>
+
+  <div class="layout">
+    <aside class="sidebar">
+      <nav class="tabs">
+        <button class="tab-btn active" id="tab-analytics" onclick="switchTab('analytics')">Analytics</button>
+        <button class="tab-btn" id="tab-profile" onclick="switchTab('profile')">Profile</button>
+        <button class="tab-btn" id="tab-roster" onclick="switchTab('roster')">Roster</button>
+        <button class="tab-btn" id="tab-data" onclick="switchTab('data')">Data</button>
+        <button class="tab-btn" id="tab-leaderboard" onclick="switchTab('leaderboard')">Leaderboard</button>
+        <button class="tab-btn" id="tab-coaches" onclick="switchTab('coaches')">Coaches</button>
+        <button class="tab-btn" id="tab-flags" onclick="switchTab('flags')">Flags</button>
+        <button class="tab-btn" id="tab-cards" onclick="switchTab('cards')">Cards</button>
+        <button class="tab-btn" id="tab-tests"   onclick="switchTab('tests')">Tests</button>
+        <button class="tab-btn" id="tab-history"  onclick="switchTab('history')">History</button>
+        <button class="tab-btn" id="tab-settings" onclick="switchTab('settings')">Settings</button>
+      </nav>
+    </aside>
+    <main class="main-content">
+
+  <!-- ═══════════════════════ ANALYTICS PANE ═══════════════════════ -->
+  <div id="pane-analytics">
+
+    <div class="athlete-header">
+      <div id="athlete-avatar" style="width:48px;height:48px;border-radius:50%;border:2px solid var(--border2);background:var(--bg3);display:flex;align-items:center;justify-content:center;font-family:'DM Sans',sans-serif;font-weight:700;font-size:16px;letter-spacing:0.02em;flex-shrink:0;transition:all 0.2s;color:var(--text3);">—</div>
+      <div class="ah-info">
+        <div class="ah-name" id="athlete-name">—</div>
+        <div class="ah-meta">
+          <span class="sex-badge" id="sex-badge" onclick="toggleSexNorm()" title="Click to toggle male/female norms">—</span>
+          <span class="ah-norm-label">vs</span>
+          <span class="ah-norm-name" id="norm-display">—</span>
+        </div>
+      </div>
+      <div class="ah-actions">
+        <button class="btn" id="btn-add-athlete" onclick="toggleAddPanel(false)">＋ New</button>
+        <button class="btn" id="btn-edit-athlete" onclick="toggleAddPanel(true)">✏ Edit</button>
+        <button class="btn" onclick="openDossier()" title="Printable parent/athlete-facing dossier">&#128196; Dossier</button>
+        <button class="btn" id="btn-history" onclick="openHistoryModal()">&#128200; History</button>
+      </div>
+    </div>
+
+    <div class="athlete-controls">
+      <div class="select-wrap" style="max-width:280px;">
+        <select id="athlete-select" onchange="onAthleteChange()"></select>
+      </div>
+      <div class="select-wrap" style="max-width:240px;">
+        <select id="norm-select" onchange="onNormChange()"></select>
+      </div>
+      <button class="btn" onclick="resetNorms()">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+        Reset norms
+      </button>
+    </div>
+
+    <!-- ── Add / edit athlete panel ── -->
+    <div id="add-athlete-panel" class="card gap-14" style="display:none;margin-bottom:14px;">
+      <div id="panel-inner"></div>
+    </div>
+
+    <!-- ── Comparison strip ── -->
+    <div class="compare-strip" id="compare-strip" style="margin-bottom:14px;">
+      <div class="compare-header">
+        <div class="compare-title">Compare with</div>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <div class="select-wrap" style="min-width:180px;max-width:220px;">
+            <select id="compare-select" style="font-size:12px;padding:6px 28px 6px 10px;"></select>
+          </div>
+          <button class="btn" onclick="addComparePick()" style="padding:7px 12px;">Add</button>
+          <button class="suppress-est-btn" onclick="toggleSuppressEstimated()"
+            style="font-size:11px;font-family:'DM Mono',monospace;padding:6px 12px;border-radius:8px;border:1px solid rgba(255,255,255,0.13);background:var(--bg2);color:var(--text3);cursor:pointer;">
+            Measured only
+          </button>
+          <button class="card-chevron" data-collapse="cbody-compare" onclick="toggleCardCollapse('cbody-compare')">▾</button>
+        </div>
+      </div>
+      <div id="cbody-compare">
+        <div class="compare-scroll" id="compare-chips">
+          <span style="font-size:13px;color:var(--text3);font-family:'DM Sans',sans-serif;">Add an athlete above to compare percentiles on the bar chart.</span>
+        </div>
+        <div id="compare-table" style="display:none;margin-top:14px;"></div>
+      </div>
+    </div>
+
+    <div class="summary-grid">
+      <!-- Composite score -->
+      <div class="stat-card" style="--accent-color:var(--gold);">
+        <div class="slabel">Composite score</div>
+        <div style="display:flex;align-items:center;gap:14px;justify-content:center;margin:4px 0 6px;">
+          <span class="sval" id="composite-score" style="font-size:52px;">--</span>
+          <div style="text-align:left;">
+            <span id="composite-tier" class="tier-badge" style="font-size:10px;font-weight:600;letter-spacing:.03em;text-transform:none;">--</span>
+            <div style="font-size:10px;color:var(--text3);margin-top:5px;font-family:'DM Sans',sans-serif;">avg percentile</div>
+          </div>
+        </div>
+      </div>
+      <!-- Top metric -->
+      <div class="stat-card" style="--accent-color:var(--green);">
+        <div class="slabel">Strongest metric</div>
+        <div class="spct" id="top-percentile" style="color:var(--green);">--</div>
+        <div class="sname" id="top-metric">--</div>
+      </div>
+      <!-- Priority gap -->
+      <div class="stat-card" style="--accent-color:var(--red);">
+        <div class="slabel">Priority gap</div>
+        <div class="spct" id="low-percentile" style="color:var(--red);">--</div>
+        <div class="sname" id="low-metric">--</div>
+      </div>
+      <!-- Readiness zone -->
+      <div class="stat-card" style="--accent-color:var(--purple);">
+        <div class="slabel">Readiness zone</div>
+        <div class="sname" style="font-size:17px;margin-bottom:8px;" id="fv-profile-label">--</div>
+        <div id="fv-profile-desc" style="width:100%;"></div>
+      </div>
+    </div>
+
+    <div class="card gap-14">
+      <div style="display:flex;align-items:center;justify-content:space-between;">
+        <div class="card-label" style="margin-bottom:0;">Athlete measurements</div>
+        <button class="card-chevron" data-collapse="cbody-inputs" onclick="toggleCardCollapse('cbody-inputs')">▾</button>
+      </div>
+      <div id="cbody-inputs">
+        <div class="metric-grid" id="input-grid"></div>
+      </div>
+    </div>
+
+    <div class="chart-row">
+      <div class="card">
+        <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:4px;">
+          <div class="card-label" style="margin-bottom:0;">Percentile rankings vs selected norm</div>
+          <div style="display:flex;align-items:center;gap:8px;">
+            <button id="measured-only-btn" onclick="toggleMeasuredOnly()" style="font-size:11px;font-family:'DM Mono',monospace;padding:4px 12px;border-radius:12px;border:1px solid rgba(255,255,255,0.13);background:var(--bg2);color:var(--text3);cursor:pointer;">Measured only</button>
+            <button class="card-chevron" data-collapse="cbody-barchart" onclick="toggleCardCollapse('cbody-barchart')">▾</button>
+          </div>
+        </div>
+        <div id="cbody-barchart">
+          <div style="font-size:11px;color:var(--text3);margin-bottom:10px;font-family:'DM Mono',monospace;">Bar = athlete &nbsp;·&nbsp; line = 85th percentile target</div>
+          <div id="bar-chart"></div>
+          <div class="legend" id="tier-legend"></div>
+          <div id="metrics-breakdown-table"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:0;">
+          <div class="card-label" style="margin-bottom:0;">Neuromuscular readiness matrix</div>
+          <button class="card-chevron" data-collapse="cbody-matrix" onclick="toggleCardCollapse('cbody-matrix')">▾</button>
+        </div>
+        <div id="cbody-matrix">
+          <div id="matrix-gauges" style="margin-top:12px;"></div>
+          <div class="matrix-active-zone" id="matrix-zone-card" style="margin-top:12px;"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
+        <div class="card-label" style="margin-bottom:0;">Custom metric view</div>
+        <div style="display:flex;gap:6px;align-items:center;">
+          <button id="chart-mode-all"      onclick="setChartMode('all')"      class="pill-btn pill-btn--small">All</button>
+          <button id="chart-mode-measured" onclick="setChartMode('measured')" class="pill-btn pill-btn--small">Measured only</button>
+          <button id="chart-mode-none"     onclick="setChartMode('none')"     class="pill-btn pill-btn--small">Clear</button>
+          <button class="card-chevron" data-collapse="cbody-custom" onclick="toggleCardCollapse('cbody-custom')">▾</button>
+        </div>
+      </div>
+      <div id="cbody-custom">
+        <div id="selected-chart-chips" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px;"></div>
+        <div style="font-size:11px;color:var(--text3);margin-bottom:10px;font-family:'DM Mono',monospace;">Bar = athlete &nbsp;·&nbsp; line = 85th percentile target</div>
+        <div id="selected-bar-chart"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div style="display:flex;align-items:center;justify-content:space-between;">
+        <div class="card-label" style="margin-bottom:0;">Training intervention recommendations</div>
+        <button class="card-chevron" data-collapse="cbody-coaching" onclick="toggleCardCollapse('cbody-coaching')">▾</button>
+      </div>
+      <div id="cbody-coaching">
+        <div id="coaching-content"></div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ═══════════════════════ PROFILE PANE ═══════════════════════ -->
+  <div id="pane-profile" style="display:none;">
+    <div class="profile-header">
+      <div id="profile-avatar" class="profile-avatar">—</div>
+      <div class="profile-info">
+        <div class="profile-name" id="profile-name">—</div>
+        <div class="profile-meta">
+          <span id="profile-sex-badge" class="sex-badge">—</span>
+          <span class="profile-meta-sep">vs</span>
+          <span id="profile-norm">—</span>
+        </div>
+      </div>
+      <div class="profile-composite">
+        <div class="profile-composite-label">Composite</div>
+        <div class="profile-composite-score" id="profile-composite-score">—</div>
+        <div id="profile-composite-tier" class="tier-badge">—</div>
+      </div>
+      <div class="profile-controls">
+        <div class="select-wrap" style="min-width:200px;">
+          <select id="profile-athlete-select" onchange="onProfileAthleteChange()"></select>
+        </div>
+      </div>
+    </div>
+
+    <div id="profile-grid" class="profile-grid"></div>
+
+    <div class="profile-summary" id="profile-summary"></div>
+  </div>
+
+  <!-- ═══════════════════════ ROSTER PANE ═══════════════════════ -->
+  <div id="pane-roster" style="display:none;">
+    <div class="card">
+      <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:6px;">
+        <div class="card-label" style="margin-bottom:0;">Full roster — best scores</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+          <button onclick="rosterSort('_full')" id="roster-full-btn"
+            style="font-size:11px;font-family:'DM Mono',monospace;padding:4px 12px;border-radius:12px;border:1px solid rgba(52,211,153,0.3);background:var(--bg2);color:var(--text3);cursor:pointer;">
+            ● Full first
+          </button>
+          <button onclick="toggleRosterFullOnly()" id="roster-fullonly-btn"
+            title="Hide athletes missing any core metric, and recompute Roster — (Measured) norms from only full-data athletes"
+            style="font-size:11px;font-family:'DM Mono',monospace;padding:4px 12px;border-radius:12px;border:1px solid rgba(52,211,153,0.3);background:var(--bg2);color:var(--text3);cursor:pointer;">
+            ● Full only
+          </button>
+          <button class="suppress-est-btn" onclick="toggleSuppressEstimated()"
+            style="font-size:11px;font-family:'DM Mono',monospace;padding:4px 12px;border-radius:12px;border:1px solid rgba(255,255,255,0.13);background:var(--bg2);color:var(--text3);cursor:pointer;">
+            Hide untested metrics
+          </button>
+          <button onclick="openNewAthletePanel()"
+            style="font-size:11px;font-family:'DM Mono',monospace;padding:4px 12px;border-radius:12px;border:1px solid rgba(45,212,191,0.35);background:var(--bg2);color:var(--teal);cursor:pointer;">
+            + New athlete
+          </button>
+          <button onclick="exportRosterCsv()"
+            title="Download current roster as CSV (respects Full only filter)"
+            style="font-size:11px;font-family:'DM Mono',monospace;padding:4px 12px;border-radius:12px;border:1px solid rgba(240,192,64,0.35);background:var(--bg2);color:var(--gold);cursor:pointer;">
+            ↓ Export CSV
+          </button>
+        </div>
+      </div>
+      <div id="new-athlete-panel" style="display:none;margin-bottom:12px;background:var(--bg3);border:1px solid var(--border2);border-radius:10px;padding:12px;">
+        <div style="font-size:12px;font-weight:600;color:var(--text3);font-family:'DM Sans',sans-serif;margin-bottom:10px;">New athlete</div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;">
+          <div>
+            <div style="font-size:11px;font-weight:500;color:var(--text3);font-family:'DM Sans',sans-serif;margin-bottom:4px;">Name</div>
+            <input id="new-ath-name" type="text" placeholder="Full name" style="background:var(--bg);border:1px solid var(--border);border-radius:6px;padding:6px 10px;font-size:12px;font-family:'DM Sans',sans-serif;color:var(--text);outline:none;width:200px;" />
+          </div>
+          <div>
+            <div style="font-size:11px;font-weight:500;color:var(--text3);font-family:'DM Sans',sans-serif;margin-bottom:4px;">Sex</div>
+            <div style="display:flex;gap:4px;">
+              <button id="new-ath-m" onclick="setNewAthSex('M')" style="font-size:11px;font-family:'DM Mono',monospace;padding:5px 14px;border-radius:8px;border:1px solid rgba(96,165,250,0.45);background:rgba(96,165,250,0.15);color:var(--blue);cursor:pointer;">Male</button>
+              <button id="new-ath-f" onclick="setNewAthSex('F')" style="font-size:11px;font-family:'DM Mono',monospace;padding:5px 14px;border-radius:8px;border:1px solid var(--border2);background:var(--bg2);color:var(--text3);cursor:pointer;">Female</button>
+            </div>
+          </div>
+          <div>
+            <div style="font-size:11px;font-weight:500;color:var(--text3);font-family:'DM Sans',sans-serif;margin-bottom:4px;">CMJ source</div>
+            <button id="new-ath-cmjfd" onclick="toggleNewAthCmjFD()" style="font-size:11px;font-family:'DM Mono',monospace;padding:5px 14px;border-radius:8px;border:1px solid rgba(255,255,255,.13);background:var(--bg2);color:var(--text3);cursor:pointer;transition:all .15s;">~ Standard sensor</button>
+          </div>
+          <button class="btn" onclick="submitNewAthlete()" style="align-self:flex-end;">Add athlete</button>
+          <button class="btn" onclick="document.getElementById('new-athlete-panel').style.display='none'" style="align-self:flex-end;">Cancel</button>
+        </div>
+      </div>
+      <div style="font-size:11px;color:var(--text3);margin-bottom:10px;font-family:'DM Mono',monospace;">
+        Click any row to load athlete into analytics view. <span style="color:var(--green);font-weight:600;">Green name</span> = core metrics measured (power, CMJ, RSI, broad jump, 0-10, Fly10, 5-10-5). <span style="color:var(--gold);font-weight:600;">†</span> on CMJ = sensor-measured but not Force Deck.
+      </div>
+      <div id="roster-col-toggles" style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:12px;"></div>
+      <div class="sticky-table-wrap">
+        <table id="roster-table" class="sticky-table" style="width:100%;border-collapse:collapse;font-size:12px;min-width:600px;"></table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════ DATA PANE ═══════════════════════ -->
+  <div id="pane-data" style="display:none;">
+    <div class="card">
+      <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:6px;">
+        <div class="card-label" style="margin-bottom:0;">All athletes — raw metric values</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+          <input id="data-search" type="text" placeholder="Search by name…"
+            oninput="renderDataTab()"
+            style="background:var(--bg);border:1px solid var(--border);border-radius:6px;padding:6px 10px;font-size:12px;font-family:'DM Sans',sans-serif;color:var(--text);outline:none;min-width:180px;" />
+          <button id="data-sex-all" onclick="dataSetSex('all')" class="pill-btn">All</button>
+          <button id="data-sex-m"   onclick="dataSetSex('M')"   class="pill-btn">Male</button>
+          <button id="data-sex-f"   onclick="dataSetSex('F')"   class="pill-btn">Female</button>
+        </div>
+      </div>
+      <div style="font-size:11px;color:var(--text3);margin-bottom:12px;font-family:'DM Sans',sans-serif;">
+        Best measured value per athlete · sortable by column · derived columns include top speed (mph) computed from the 20-30y fly time.
+      </div>
+      <div class="tbl-scroll">
+        <table id="data-table" class="tbl-base" style="font-size:12px;min-width:1100px;"></table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════ NORMS PANE ═══════════════════════ -->
+  <!-- ═══════════════════════ LEADERBOARD PANE ═══════════════════════ -->
+  <div id="pane-leaderboard" style="display:none;">
+    <div class="card">
+      <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-bottom:16px;">
+        <div class="card-label" style="margin-bottom:0;">Metric leaderboard</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+          <div style="font-size:11px;color:var(--text3);font-family:'DM Mono',monospace;">Metric</div>
+          <div class="select-wrap" style="min-width:160px;max-width:200px;">
+            <select id="lb-metric-select" onchange="renderLeaderboard()" style="font-size:12px;padding:6px 28px 6px 10px;"></select>
+          </div>
+          <div style="font-size:11px;color:var(--text3);font-family:'DM Mono',monospace;margin-left:6px;">Sex</div>
+          <div style="display:flex;gap:4px;">
+            <button id="lb-sex-all"   onclick="lbSetSex('all')"   class="pill-btn">All</button>
+            <button id="lb-sex-m"     onclick="lbSetSex('M')"     class="pill-btn">Male</button>
+            <button id="lb-sex-f"     onclick="lbSetSex('F')"     class="pill-btn">Female</button>
+            <button id="lb-sex-split" onclick="lbSetSex('split')" class="pill-btn" title="Show male and female leaderboards side by side">♂ + ♀</button>
+          </div>
+          <div style="display:flex;gap:4px;margin-left:6px;">
+            <button id="lb-meas-btn" onclick="lbToggleMeasured()" class="pill-btn">Measured only</button>
+          </div>
+        </div>
+      </div>
+      <div class="sticky-table-wrap" id="leaderboard-scroll">
+        <div id="leaderboard-content"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════ COACHES PANE ═══════════════════════ -->
+  <div id="pane-coaches" style="display:none;">
+    <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:16px;">
+      <button id="coaches-meas-btn" onclick="coachesToggleMeasured()" style="font-size:11px;font-family:'DM Mono',monospace;padding:5px 12px;border-radius:8px;border:1px solid rgba(52,211,153,0.45);background:rgba(52,211,153,0.12);color:var(--green);cursor:pointer;">Measured only</button>
+    </div>
+    <div id="coaches-content" style="display:grid;grid-template-columns:1fr 1fr;gap:14px;"></div>
+  </div>
+
+  <!-- ═══════════════════════ FLAGS PANE ═══════════════════════ -->
+  <div id="pane-flags" style="display:none;"></div>
+
+  <!-- ═══════════════════════ CARDS PANE ═══════════════════════ -->
+  <div id="pane-cards" style="display:none;">
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start;">
+      <div id="cards-panel-M"></div>
+      <div id="cards-panel-F"></div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════ TESTS PANE ═══════════════════════ -->
+  <div id="pane-tests" style="display:none;">
+    <div id="test-group-btns" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px;"></div>
+    <div class="athlete-bar" style="margin-bottom:14px;">
+      <div class="select-wrap">
+        <select id="test-athlete-select" onchange="onTestAthleteChange()"></select>
+      </div>
+      <div class="sex-badge male" id="test-sex-badge" onclick="toggleTestSex()" style="cursor:pointer;" title="Click to switch sex filter">♂ Male</div>
+      <div class="select-wrap" style="max-width:230px;">
+        <select id="test-norm-select" onchange="onTestNormChange()"></select>
+      </div>
+      <div class="select-wrap" style="max-width:220px;">
+        <select id="test-compare-select"></select>
+      </div>
+      <button class="btn" onclick="addTestCompare()">+ Compare</button>
+    </div>
+    <div id="tests-content"></div>
+  </div>
+
+  <!-- ═══════════════════════ SETTINGS PANE ═══════════════════════ -->
+  <div id="pane-history" style="display:none;"></div>
+  <div id="pane-settings" style="display:none;"></div>
+
+    </main>
+  </div>
+
+</div>
+
+<script src="app.js" defer></script>
+
+<!-- ═══════════════════════ EXPORT PDF MODAL ═══════════════════════ -->
+<div id="export-pdf-overlay" class="export-overlay" style="display:none;" onclick="if(event.target===this)closeExportPDF()">
+  <div class="export-modal">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;">
+      <div>
+        <div style="font-family:'Barlow Condensed',sans-serif;font-size:22px;font-weight:800;font-style:italic;text-transform:uppercase;letter-spacing:0.5px;">Coach Export</div>
+        <div style="font-size:12px;color:var(--text3);margin-top:4px;">Customizable PDF — pick metrics, norm, and athlete.</div>
+      </div>
+      <button class="btn" onclick="closeExportPDF()" style="padding:5px 10px;font-size:13px;">✕</button>
+    </div>
+
+    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px;">
+      <div class="select-wrap" style="flex:1;min-width:180px;">
+        <select id="export-athlete-select" onchange="updateExportPreview()"></select>
+      </div>
+      <div class="select-wrap" style="max-width:230px;min-width:160px;">
+        <select id="export-norm-select" onchange="updateExportPreview()"></select>
+      </div>
+    </div>
+
+    <div style="font-size:11px;font-weight:500;color:var(--text3);font-family:'DM Sans',sans-serif;margin-bottom:8px;display:flex;align-items:center;gap:8px;">
+      Metrics to include
+      <button onclick="exportToggleAll(true)"  style="font-size:9px;font-family:'DM Mono',monospace;padding:2px 8px;border-radius:4px;border:1px solid var(--border2);background:var(--bg3);color:var(--text2);cursor:pointer;">All</button>
+      <button onclick="exportToggleAll(false)" style="font-size:9px;font-family:'DM Mono',monospace;padding:2px 8px;border-radius:4px;border:1px solid var(--border2);background:var(--bg3);color:var(--text2);cursor:pointer;">None</button>
+    </div>
+    <div id="export-metric-checks" class="export-checks"></div>
+
+    <div style="margin-top:18px;border-top:1px solid var(--border);padding-top:14px;">
+      <div style="font-size:11px;font-weight:500;color:var(--text3);font-family:'DM Sans',sans-serif;margin-bottom:10px;">Preview</div>
+      <div class="report-modal" style="max-width:none;max-height:none;overflow:visible;background:var(--bg3);">
+        <div id="export-card-preview"></div>
+      </div>
+    </div>
+
+    <div style="display:flex;gap:8px;margin-top:16px;justify-content:space-between;align-items:center;flex-wrap:wrap;">
+      <div class="print-mode-seg">
+        <button id="exp-mode-dark"  class="print-mode-btn active" onclick="setExportPrintMode('dark')">◑ Dark</button>
+        <button id="exp-mode-light" class="print-mode-btn"        onclick="setExportPrintMode('light')">◯ Light</button>
+      </div>
+      <div style="display:flex;gap:8px;">
+        <button class="btn" onclick="printExportPDF()">⬇ Print / Save PDF</button>
+        <button class="btn" onclick="closeExportPDF()">Close</button>
+      </div>
+    </div>
+  </div>
+</div>
+<div id="export-print-area"></div>
+
+<!-- ═══════════════════════ DOSSIER MODAL ═══════════════════════ -->
+<div id="dossier-overlay" class="export-overlay" style="display:none;" onclick="if(event.target===this)closeDossier()">
+  <div class="export-modal">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;">
+      <div>
+        <div style="font-family:'Barlow Condensed',sans-serif;font-size:22px;font-weight:800;font-style:italic;text-transform:uppercase;letter-spacing:0.5px;">Athlete Dossier</div>
+        <div style="font-size:12px;color:var(--text3);margin-top:4px;">A printable, parent/athlete-friendly performance report.</div>
+      </div>
+      <button class="btn" onclick="closeDossier()" style="padding:5px 10px;font-size:13px;">✕</button>
+    </div>
+
+    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px;">
+      <div class="select-wrap" style="flex:1;min-width:180px;">
+        <select id="dossier-athlete-select" onchange="updateDossierPreview()"></select>
+      </div>
+      <div class="select-wrap" style="max-width:230px;min-width:160px;">
+        <select id="dossier-norm-select" onchange="updateDossierPreview()"></select>
+      </div>
+      <button id="dossier-detail-btn" onclick="toggleDossierDetail()"
+        style="font-size:12px;font-family:'DM Sans',sans-serif;padding:6px 14px;border-radius:8px;border:1px solid rgba(52,211,153,0.45);background:rgba(52,211,153,0.10);color:var(--green);cursor:pointer;white-space:nowrap;">
+        ✓ Include training plan
+      </button>
+    </div>
+
+    <div style="border-top:1px solid var(--border);padding-top:14px;">
+      <div style="font-size:11px;font-weight:500;color:var(--text3);font-family:'DM Sans',sans-serif;margin-bottom:10px;">Preview</div>
+      <div style="background:var(--bg3);border-radius:var(--radius-lg);padding:24px;max-height:none;overflow:visible;">
+        <div id="dossier-preview"></div>
+      </div>
+    </div>
+
+    <div style="display:flex;gap:8px;margin-top:16px;justify-content:space-between;align-items:center;flex-wrap:wrap;">
+      <div class="print-mode-seg">
+        <button id="dossier-mode-dark"  class="print-mode-btn"        onclick="setDossierPrintMode('dark')">◑ Dark</button>
+        <button id="dossier-mode-light" class="print-mode-btn active" onclick="setDossierPrintMode('light')">◯ Light</button>
+      </div>
+      <div style="display:flex;gap:8px;">
+        <button class="btn" onclick="printDossier()">⬇ Print / Save PDF</button>
+        <button class="btn" onclick="closeDossier()">Close</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+
+<div id="bar-tooltip"></div>
+
+</body>
+</html>
